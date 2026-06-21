@@ -1,0 +1,58 @@
+MODULE ArithmeticLogicUnit (
+  INPUT: operand1 [31:0], operand2 [31:0], alu_control [3:0],
+  OUTPUT: result [31:0], zero_flag [0:0], overflow_flag [0:0]
+)
+
+  REGISTERS:
+    reg [31:0] result           // Result of the ALU operation
+    reg [0:0] zero_flag         // Zero flag output
+    reg [0:0] overflow_flag      // Overflow flag output
+
+  INITIALIZE:
+    result = 32'b0              // Initialize result to zero
+    zero_flag = 1'b0            // Initialize zero flag to false
+    overflow_flag = 1'b0        // Initialize overflow flag to false
+
+ALWAYS @(operand1, operand2, alu_control):
+  // Step 1: Decode alu_control to determine operation
+  CASE (alu_control):
+    4'b0000:  // ADD operation
+      result = operand1 + operand2
+      overflow_flag = (operand1[31] == operand2[31]) && (result[31] != operand1[31])  // Check for overflow
+
+    4'b0001:  // SUB operation
+      result = operand1 - operand2
+      overflow_flag = (operand1[31] != operand2[31]) && (result[31] != operand1[31])  // Check for overflow
+
+    4'b0010:  // AND operation
+      result = operand1 & operand2
+      overflow_flag = 1'b0  // No overflow for logical operations
+
+    4'b0011:  // OR operation
+      result = operand1 | operand2
+      overflow_flag = 1'b0  // No overflow for logical operations
+
+    4'b0100:  // XOR operation
+      result = operand1 ^ operand2
+      overflow_flag = 1'b0  // No overflow for logical operations
+
+    4'b0101:  // SLL operation (Shift Left Logical)
+      result = operand1 << operand2[4:0]  // Use lower 5 bits of operand2 for shift amount
+      overflow_flag = 1'b0  // No overflow for shift operations
+
+    4'b0110:  // SRL operation (Shift Right Logical)
+      result = operand1 >> operand2[4:0]  // Use lower 5 bits of operand2 for shift amount
+      overflow_flag = 1'b0  // No overflow for shift operations
+
+    4'b0111:  // SRA operation (Shift Right Arithmetic)
+      result = $signed(operand1) >>> operand2[4:0]  // Use lower 5 bits of operand2 for shift amount
+      overflow_flag = 1'b0  // No overflow for shift operations
+
+    DEFAULT:
+      result = 32'b0  // Default case, result is zero
+      overflow_flag = 1'b0  // No overflow for default case
+
+  // Step 6: Set zero_flag if result is zero
+  zero_flag = (result == 32'b0) ? 1'b1 : 1'b0
+
+END MODULE

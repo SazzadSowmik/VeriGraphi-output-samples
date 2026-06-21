@@ -1,0 +1,319 @@
+{
+  "target": "RiscV32I",
+  "modules": [
+    {
+      "id": "RegisterFile",
+      "label": "Register File",
+      "tier": 1,
+      "desc": "Implements a register file with 32 general-purpose registers and a program counter.",
+      "spec_ref": "Section 2.1",
+      "params": [],
+      "constraints": [
+        "Register x0 is hardwired to zero."
+      ],
+      "ranges": [],
+      "ports": {
+        "in": [
+          "read_addr1 [4:0]",
+          "read_addr2 [4:0]",
+          "write_addr [4:0]",
+          "write_data [31:0]",
+          "write_enable"
+        ],
+        "out": [
+          "read_data1 [31:0]",
+          "read_data2 [31:0]",
+          "pc [31:0]"
+        ]
+      }
+    },
+    {
+      "id": "InstructionDecoder",
+      "label": "Instruction Decoder",
+      "tier": 1,
+      "desc": "Decodes incoming instructions into their respective formats.",
+      "spec_ref": "Section 2.2",
+      "params": [],
+      "constraints": [
+        "Instruction must be 32 bits and aligned on a four-byte boundary."
+      ],
+      "ranges": [],
+      "ports": {
+        "in": [
+          "instruction [31:0]"
+        ],
+        "out": [
+          "opcode [6:0]",
+          "rd [4:0]",
+          "funct3 [2:0]",
+          "rs1 [4:0]",
+          "rs2 [4:0]",
+          "imm [31:0]",
+          "instruction_type [2:0]"
+        ]
+      }
+    },
+    {
+      "id": "ImmediateGenerator",
+      "label": "Immediate Generator",
+      "tier": 2,
+      "desc": "Generates immediate values from instruction formats.",
+      "spec_ref": "Section 2.3",
+      "params": [],
+      "constraints": [],
+      "ranges": [],
+      "ports": {
+        "in": [
+          "instruction [31:0]",
+          "instruction_type [2:0]"
+        ],
+        "out": [
+          "immediate_value [31:0]"
+        ]
+      }
+    },
+    {
+      "id": "ALU",
+      "label": "Arithmetic Logic Unit",
+      "tier": 2,
+      "desc": "Performs arithmetic and logical operations based on decoded instructions.",
+      "spec_ref": "Section 2.4",
+      "params": [],
+      "constraints": [],
+      "ranges": [],
+      "ports": {
+        "in": [
+          "operand1 [31:0]",
+          "operand2 [31:0]",
+          "alu_control [3:0]"
+        ],
+        "out": [
+          "result [31:0]",
+          "zero_flag",
+          "overflow_flag"
+        ]
+      }
+    },
+    {
+      "id": "ControlUnit",
+      "label": "Control Unit",
+      "tier": 2,
+      "desc": "Manages control flow for instruction execution.",
+      "spec_ref": "Section 2.5",
+      "params": [],
+      "constraints": [
+        "Next PC must be aligned to a four-byte boundary."
+      ],
+      "ranges": [],
+      "ports": {
+        "in": [
+          "instruction [31:0]",
+          "current_pc [31:0]",
+          "branch_taken",
+          "jump_target [31:0]"
+        ],
+        "out": [
+          "next_pc [31:0]",
+          "write_enable",
+          "return_address [31:0]"
+        ]
+      }
+    },
+    {
+      "id": "MemoryInterface",
+      "label": "Memory Interface",
+      "tier": 2,
+      "desc": "Handles load and store operations to memory.",
+      "spec_ref": "Section 2.6",
+      "params": [],
+      "constraints": [],
+      "ranges": [],
+      "ports": {
+        "in": [
+          "address [31:0]",
+          "data_in [31:0]",
+          "rs1 [4:0]",
+          "rs2 [4:0]",
+          "opcode [6:0]",
+          "load_store",
+          "width [1:0]",
+          "exception"
+        ],
+        "out": [
+          "data_out [31:0]",
+          "exception_out"
+        ]
+      }
+    },
+    {
+      "id": "HintInstructionHandler",
+      "label": "Hint Instruction Handler",
+      "tier": 3,
+      "desc": "Processes HINT instructions to optimize performance.",
+      "spec_ref": "Section 2.9",
+      "params": [],
+      "constraints": [],
+      "ranges": [],
+      "ports": {
+        "in": [
+          "instruction [31:0]",
+          "current_pc [31:0]",
+          "performance_counter [31:0]"
+        ],
+        "out": [
+          "next_pc [31:0]",
+          "performance_counter_out [31:0]"
+        ]
+      }
+    },
+    {
+      "id": "VLIWSupport",
+      "label": "VLIW Support",
+      "tier": 3,
+      "desc": "Integrates support for Very Long Instruction Word encodings.",
+      "spec_ref": "Section 26.5",
+      "params": [],
+      "constraints": [],
+      "ranges": [],
+      "ports": {
+        "in": [
+          "vliw_instruction [127:0]",
+          "instruction_count [3:0]"
+        ],
+        "out": [
+          "execution_results [127:0]",
+          "status_flags [7:0]"
+        ]
+      }
+    },
+    {
+      "id": "ExtensionManager",
+      "label": "Extension Manager",
+      "tier": 3,
+      "desc": "Handles machine-level instruction-set extensions.",
+      "spec_ref": "Section 27.9",
+      "params": [],
+      "constraints": [],
+      "ranges": [],
+      "ports": {
+        "in": [
+          "instruction [31:0]",
+          "extension_enable",
+          "current_pc [31:0]"
+        ],
+        "out": [
+          "next_pc [31:0]",
+          "extension_status [7:0]"
+        ]
+      }
+    }
+  ],
+  "edges": {
+    "instance_of": [
+      "RegisterFile",
+      "InstructionDecoder",
+      "ImmediateGenerator",
+      "ALU",
+      "ControlUnit",
+      "MemoryInterface",
+      "HintInstructionHandler",
+      "VLIWSupport",
+      "ExtensionManager"
+    ],
+    "depends_on": [
+      {
+        "from": "InstructionDecoder",
+        "to": "RegisterFile"
+      },
+      {
+        "from": "ImmediateGenerator",
+        "to": "InstructionDecoder"
+      },
+      {
+        "from": "ALU",
+        "to": "ImmediateGenerator"
+      },
+      {
+        "from": "ControlUnit",
+        "to": "InstructionDecoder"
+      },
+      {
+        "from": "HintInstructionHandler",
+        "to": "ControlUnit"
+      },
+      {
+        "from": "VLIWSupport",
+        "to": "InstructionDecoder"
+      },
+      {
+        "from": "ExtensionManager",
+        "to": "InstructionDecoder"
+      }
+    ],
+    "connects": [
+      {
+        "from": "RegisterFile",
+        "from_port": "read_data1 [31:0]",
+        "to": "ALU",
+        "to_port": "operand1 [31:0]",
+        "signal": "read_data1"
+      },
+      {
+        "from": "RegisterFile",
+        "from_port": "read_data2 [31:0]",
+        "to": "ALU",
+        "to_port": "operand2 [31:0]",
+        "signal": "read_data2"
+      },
+      {
+        "from": "InstructionDecoder",
+        "from_port": "opcode [6:0]",
+        "to": "ControlUnit",
+        "to_port": "instruction [31:0]",
+        "signal": "opcode"
+      },
+      {
+        "from": "InstructionDecoder",
+        "from_port": "rd [4:0]",
+        "to": "RegisterFile",
+        "to_port": "write_addr [4:0]",
+        "signal": "rd"
+      },
+      {
+        "from": "InstructionDecoder",
+        "from_port": "imm [31:0]",
+        "to": "ImmediateGenerator",
+        "to_port": "instruction [31:0]",
+        "signal": "imm"
+      },
+      {
+        "from": "ControlUnit",
+        "from_port": "next_pc [31:0]",
+        "to": "RegisterFile",
+        "to_port": "pc [31:0]",
+        "signal": "next_pc"
+      },
+      {
+        "from": "MemoryInterface",
+        "from_port": "data_out [31:0]",
+        "to": "RegisterFile",
+        "to_port": "write_data [31:0]",
+        "signal": "data_out"
+      },
+      {
+        "from": "ControlUnit",
+        "from_port": "write_enable",
+        "to": "RegisterFile",
+        "to_port": "write_enable",
+        "signal": "write_enable"
+      },
+      {
+        "from": "ControlUnit",
+        "from_port": "jump_target [31:0]",
+        "to": "MemoryInterface",
+        "to_port": "address [31:0]",
+        "signal": "jump_target"
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+MODULE RegisterFile (
+  INPUT: read_addr1 [4:0], read_addr2 [4:0], write_addr [4:0], write_data [31:0], write_enable [0:0], clk,
+  OUTPUT: read_data1 [31:0], read_data2 [31:0], pc [31:0]
+)
+
+  PARAMS: 
+
+  REGISTERS: 
+    reg [31:0] registers [31:0]  // 32 general-purpose registers
+    reg [31:0] pc                // program counter
+
+  INITIALIZE:
+    FOR i FROM 0 TO 31 DO
+      registers[i] = 32'b0       // Initialize all registers to zero
+    END FOR
+    pc = 32'b0                   // Initialize program counter to zero
+
+ALWAYS @(posedge clk):
+  IF write_enable == 1'b1 THEN
+    IF write_addr != 5'b00000 THEN  // Check if write_addr is not x0
+      registers[write_addr] = write_data  // Write data to the specified register
+    END IF
+  END IF
+
+COMBINATIONAL:
+  // Read operation
+  IF read_addr1 == 5'b00000 THEN
+    read_data1 = 32'b0  // Register x0 always returns zero
+  ELSE
+    read_data1 = registers[read_addr1]  // Output value from register at read_addr1
+  END IF
+
+  IF read_addr2 == 5'b00000 THEN
+    read_data2 = 32'b0  // Register x0 always returns zero
+  ELSE
+    read_data2 = registers[read_addr2]  // Output value from register at read_addr2
+  END IF
+
+END MODULE

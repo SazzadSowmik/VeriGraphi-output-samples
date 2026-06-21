@@ -1,0 +1,44 @@
+MODULE ExtensionManager (
+  INPUT: instruction [31:0], extension_enable [0:0], current_pc [31:0],
+  OUTPUT: next_pc [31:0], extension_status [7:0]
+)
+
+  REGISTERS:
+    reg [31:0] next_pc              // Next program counter value
+    reg [7:0] extension_status       // Status of the extension execution
+
+  INITIALIZE:
+    next_pc = current_pc + 32'b100  // Default next_pc to current_pc + 4 for sequential execution
+    extension_status = 8'b00000000   // Initialize extension status to zero
+
+ALWAYS @(instruction, extension_enable, current_pc):
+  // Step 1: Check if instruction set extensions are enabled
+  IF (extension_enable == 1'b1) THEN
+    // Step 2: Decode the instruction to identify its type
+    CASE (instruction[6:0]):  // Check opcode for base or extension
+      7'b0000000:  // Base instruction set
+        // Execute base instruction
+        // (Implementation of base instruction execution is not detailed in pseudocode)
+        next_pc = current_pc + 32'b100  // Set next_pc for base instruction
+
+      7'b0000001:  // Example opcode for an extension
+        // Step 3: Validate the extension
+        IF (is_extension_valid(instruction) == 1'b1) THEN
+          // Step 4: Execute the extension instruction
+          // (Implementation of extension instruction execution is not detailed in pseudocode)
+          next_pc = current_pc + 32'b100  // Set next_pc for extension instruction
+          extension_status = 8'b00000001   // Indicate success
+        ELSE
+          extension_status = 8'b00000010   // Indicate illegal instruction
+        END IF
+
+      DEFAULT:
+        extension_status = 8'b00000010   // Indicate illegal instruction for unsupported opcodes
+        next_pc = current_pc + 32'b100  // Default to sequential execution
+
+  ELSE
+    // If extensions are not enabled, treat all instructions as base instructions
+    next_pc = current_pc + 32'b100  // Default next_pc for sequential execution
+    extension_status = 8'b00000000   // No extension status changes
+
+END MODULE

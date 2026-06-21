@@ -1,0 +1,301 @@
+{
+  "target_function": "RISC V 32I",
+  "implementation_plan": [
+    {
+      "name": "RegisterFile",
+      "description": "Implements a register file with 32 general-purpose registers (x0 to x31) and a program counter (pc).",
+      "inputs": [
+        "clk (1-bit)",
+        "rst (1-bit)",
+        "read_addr1 (5-bit)",
+        "read_addr2 (5-bit)",
+        "write_addr (5-bit)",
+        "write_data (32-bit)",
+        "write_enable (1-bit)"
+      ],
+      "outputs": [
+        "read_data1 (32-bit)",
+        "read_data2 (32-bit)",
+        "pc (32-bit)"
+      ],
+      "functionality": "The RegisterFile stores 32 general-purpose registers and a program counter, allowing for read and write operations based on specified addresses. The register x0 is hardwired to zero, while the other registers can hold signed or unsigned integers. The program counter holds the address of the current instruction.",
+      "steps": [
+        "1. Initialize a 32-entry array of 32-bit registers to store the register values.",
+        "2. On synchronous reset, set all registers to zero and pc to 0x00000000. x0 remains hardwired to zero permanently.",
+        "3. On a read operation, check the read_addr1 and read_addr2 inputs to access the corresponding registers and output their values to read_data1 and read_data2.",
+        "4. On a write operation, check the write_enable signal. If it is high, write the write_data to the register specified by write_addr, except if write_addr is x0, in which case ignore the write.",
+        "5. Maintain a separate 32-bit variable for the program counter (pc) that can be updated as per the instruction execution flow."
+      ],
+      "references": [
+        "Section 2.1",
+        "Figure 2.1"
+      ],
+      "implementation_notes": "Ensure that the register array is indexed correctly, with x0 hardwired to zero. The write operation must respect the condition that x0 cannot be written to. The pc should be updated according to the instruction flow, and care should be taken to handle any edge cases related to instruction execution and register access.",
+      "order": 1,
+      "dependencies": []
+    },
+    {
+      "name": "InstructionDecoder",
+      "description": "Decodes incoming instructions into their respective formats (R-type, I-type, S-type, U-type, B-type, J-type).",
+      "inputs": [
+        "instruction (32-bit)"
+      ],
+      "outputs": [
+        "opcode (7-bit)",
+        "rd (5-bit)",
+        "funct3 (3-bit)",
+        "rs1 (5-bit)",
+        "rs2 (5-bit)",
+        "imm (32-bit)",
+        "instruction_type (3-bit)"
+      ],
+      "functionality": "The InstructionDecoder takes a 32-bit instruction as input and decodes it into its components: opcode, destination register (rd), source registers (rs1, rs2), funct3, and immediate value (imm). It determines the instruction type (R, I, S, U, B, J) based on the opcode and formats the immediate value accordingly, ensuring proper sign-extension where necessary.",
+      "steps": [
+        "1. Extract the opcode from bits [6:0] of the instruction.",
+        "2. Based on the opcode, determine the instruction type (R, I, S, U, B, J) using a predefined mapping.",
+        "3. For R-type instructions, extract rd from bits [11:7], rs1 from bits [19:15], rs2 from bits [24:20], and funct3 from bits [14:12]. Set imm to 0.",
+        "4. For I-type instructions, extract rd from bits [11:7], rs1 from bits [19:15], funct3 from bits [14:12], and imm from bits [31:20] (sign-extend to 32 bits).",
+        "5. For S-type instructions, extract rs1 from bits [19:15], rs2 from bits [24:20], funct3 from bits [14:12], and imm from bits [31:25] and [11:7] (pack and sign-extend to 32 bits).",
+        "6. For U-type instructions, extract rd from bits [11:7] and imm from bits [31:12] (sign-extend to 32 bits).",
+        "7. For B-type instructions, extract rs1 from bits [19:15], rs2 from bits [24:20], funct3 from bits [14:12], and imm from bits [31:31], [7:7], [30:25], and [11:8] (pack and sign-extend to 32 bits).",
+        "8. For J-type instructions, extract rd from bits [11:7] and imm from bits [31:31], [19:12], [20:20], and [30:21] (pack and sign-extend to 32 bits).",
+        "9. Output the decoded components: opcode, rd, funct3, rs1, rs2, imm, and instruction_type."
+      ],
+      "references": [
+        "Section 2.2",
+        "Figure 2.2"
+      ],
+      "implementation_notes": "Ensure that the instruction is always 32 bits and aligned on a four-byte boundary. Handle exceptions for misaligned instructions appropriately. Sign-extend immediates correctly for all instruction types. Be cautious with reserved instructions and ensure that the decoder can handle them according to the specified behavior.",
+      "order": 2,
+      "dependencies": [
+        "RegisterFile"
+      ]
+    },
+    {
+      "name": "ImmediateGenerator",
+      "description": "Generates immediate values from instruction formats, handling sign-extension and immediate encoding variants.",
+      "inputs": [
+        "instruction (32-bit)",
+        "instruction_type (3-bit)"
+      ],
+      "outputs": [
+        "immediate_value (32-bit)"
+      ],
+      "functionality": "The ImmediateGenerator processes a 32-bit instruction and its type to extract and generate the appropriate immediate value, applying sign-extension as necessary. It handles different immediate formats for RISC-V instructions, including B-type and J-type, ensuring that the immediate values are correctly encoded and aligned for use in subsequent operations.",
+      "steps": [
+        "1. Extract the instruction type from instruction_type input to determine the immediate format to process.",
+        "2. For I-type instructions, extract the immediate from bits [31:20] of the instruction and sign-extend it to 32 bits.",
+        "3. For S-type instructions, extract the immediate from bits [31:25] and [11:7] of the instruction, concatenate them, and sign-extend to 32 bits.",
+        "4. For B-type instructions, extract the immediate from bits [31:31], [10:5], [4:1], and [11:11] of the instruction, concatenate them, and sign-extend to 32 bits. Shift the result left by 1 to account for the branch offset encoding.",
+        "5. For U-type instructions, extract the immediate from bits [31:12] of the instruction and shift it left by 12 bits to form the U immediate, sign-extending to 32 bits.",
+        "6. For J-type instructions, extract the immediate from bits [31:31], [19:12], [20:20], and [30:21] of the instruction, concatenate them, and sign-extend to 32 bits. Shift the result left by 1 to account for the jump address encoding.",
+        "7. Output the generated immediate_value."
+      ],
+      "references": [
+        "Section 2.3",
+        "Figure 2.3",
+        "Figure 2.4"
+      ],
+      "implementation_notes": "Ensure that the immediate extraction and sign-extension are performed correctly for each instruction type. Handle edge cases for reserved instructions gracefully, and ensure that the immediate values are always 32 bits. The immediate values must be computed efficiently to minimize latency in the instruction pipeline.",
+      "order": 3,
+      "dependencies": [
+        "InstructionDecoder"
+      ]
+    },
+    {
+      "name": "ALU",
+      "description": "Arithmetic Logic Unit that performs arithmetic and logical operations based on decoded instructions.",
+      "inputs": [
+        "operand1 (32-bit)",
+        "operand2 (32-bit)",
+        "alu_control (4-bit)"
+      ],
+      "outputs": [
+        "result (32-bit)",
+        "zero_flag (1-bit)",
+        "overflow_flag (1-bit)"
+      ],
+      "functionality": "The ALU performs a variety of arithmetic and logical operations based on the control signals provided. It can execute operations such as addition, subtraction, logical AND, OR, XOR, and shifts, and it determines if the result is zero or if an overflow occurred during operations.",
+      "steps": [
+        "1. Decode the alu_control input to determine the operation to perform (e.g., ADD, SUB, AND, OR, etc.).",
+        "2. For ADD and SUB operations, perform the addition or subtraction of operand1 and operand2.",
+        "3. For logical operations (AND, OR, XOR), perform the respective bitwise operation on operand1 and operand2.",
+        "4. For shift operations (SLL, SRL, SRA), extract the shift amount from operand2 and shift operand1 accordingly.",
+        "5. Check the result of the addition or subtraction for overflow conditions, setting the overflow_flag if an overflow occurs.",
+        "6. Set the zero_flag if the result is zero after the operation.",
+        "7. Output the result along with the zero_flag and overflow_flag."
+      ],
+      "references": [
+        "Section 2.4",
+        "Figures 2.3 and 2.4"
+      ],
+      "implementation_notes": "Ensure that all operations respect the 32-bit width of operands and results. Handle overflow detection carefully, especially for signed operations. The zero_flag should be set based on the final result, and the ALU should be designed to minimize latency for common operations. Ensure that the ALU can handle both signed and unsigned operations as specified in the instruction set.",
+      "order": 4,
+      "dependencies": [
+        "ImmediateGenerator"
+      ]
+    },
+    {
+      "name": "ControlUnit",
+      "description": "Manages control flow for instruction execution, including handling of jumps and branches.",
+      "inputs": [
+        "instruction (32-bit)",
+        "current_pc (32-bit)",
+        "branch_taken (1-bit)",
+        "jump_target (32-bit)"
+      ],
+      "outputs": [
+        "next_pc (32-bit)",
+        "write_enable (1-bit)",
+        "return_address (32-bit)"
+      ],
+      "functionality": "The ControlUnit interprets the instruction to determine the next program counter (next_pc) based on the type of control transfer instruction (JAL, JALR, branches). It manages the return address for jumps and branches, ensuring that the correct address is stored for future returns. The unit also handles instruction-address-misaligned exceptions when necessary.",
+      "steps": [
+        "1. Decode the instruction to determine if it is a jump (JAL, JALR) or a branch (BEQ, BNE, BLT, etc.).",
+        "2. If the instruction is a JAL, calculate the next_pc by adding the sign-extended J-immediate to the current_pc, and store the current_pc + 4 in the return_address if rd is x1 or x5.",
+        "3. If the instruction is a JALR, calculate the next_pc by adding the sign-extended I-immediate to the value in rs1, clear the least significant bit, and store the current_pc + 4 in the return_address if rd is x1 or x5.",
+        "4. If the instruction is a branch, check the branch_taken input. If true, calculate the next_pc using the sign-extended B-immediate added to the current_pc.",
+        "5. If the branch condition is not met, set next_pc to current_pc + 4 to continue sequential execution.",
+        "6. Ensure that the next_pc is aligned to a four-byte boundary, raising an instruction-address-misaligned exception if it is not.",
+        "7. Output the calculated next_pc, write_enable signal, and return_address."
+      ],
+      "references": [
+        "Section 2.5",
+        "Table 2.1"
+      ],
+      "implementation_notes": "Ensure that the ControlUnit can handle both JAL and JALR instructions correctly, including the management of return addresses. Handle edge cases for instruction-address-misaligned exceptions appropriately. The unit should be designed for minimal latency in determining the next_pc, especially for branch instructions.",
+      "order": 5,
+      "dependencies": [
+        "InstructionDecoder"
+      ]
+    },
+    {
+      "name": "MemoryInterface",
+      "description": "Handles load and store operations to memory, ensuring alignment and endianness are respected.",
+      "inputs": [
+        "address (32-bit)",
+        "data_in (32-bit)",
+        "rs1 (5-bit)",
+        "rs2 (5-bit)",
+        "opcode (7-bit)",
+        "load_store (1-bit)",
+        "width (2-bit)",
+        "exception (1-bit)"
+      ],
+      "outputs": [
+        "data_out (32-bit)",
+        "exception_out (1-bit)"
+      ],
+      "functionality": "The MemoryInterface performs memory load and store operations based on the provided address and data. It calculates the effective address using the base register (rs1) and a sign-extended offset. It ensures that the operations respect alignment requirements and handle endianness appropriately. The interface raises exceptions for misaligned accesses based on the execution environment interface (EEI) specifications.",
+      "steps": [
+        "1. Calculate the effective address by adding the base address from register rs1 to the sign-extended offset provided in the instruction.",
+        "2. Check the alignment of the effective address based on the width of the data being accessed (4 bytes for 32-bit, 2 bytes for 16-bit, and 1 byte for 8-bit).",
+        "3. If the address is misaligned, check the exception flag. If exception handling is enabled, set the exception_out signal accordingly.",
+        "4. If the operation is a load (load_store = 1), read the data from memory at the effective address and apply endianness rules to ensure the correct byte order is respected.",
+        "5. For loads, depending on the width, extract the appropriate number of bytes from memory, sign-extend or zero-extend the data as necessary, and output the result to data_out.",
+        "6. If the operation is a store (load_store = 0), write the data_in to memory at the effective address, respecting endianness and ensuring the correct byte order.",
+        "7. If the store operation is successful, clear any exception flags; otherwise, set the exception_out signal if the store fails due to misalignment or other access violations."
+      ],
+      "references": [
+        "Section 2.6"
+      ],
+      "implementation_notes": "Ensure that the MemoryInterface can handle both aligned and misaligned accesses according to the EEI. Implement checks for alignment based on the data width and raise appropriate exceptions for misaligned accesses. The interface should also accommodate both little-endian and big-endian configurations, ensuring that data is read and written correctly based on the specified endianness.",
+      "order": 6,
+      "dependencies": [
+        "ALU"
+      ]
+    },
+    {
+      "name": "HintInstructionHandler",
+      "description": "Processes HINT instructions to optimize performance and manage instruction fetching behavior.",
+      "inputs": [
+        "instruction (32-bit)",
+        "current_pc (32-bit)",
+        "performance_counter (32-bit)"
+      ],
+      "outputs": [
+        "next_pc (32-bit)",
+        "performance_counter_out (32-bit)"
+      ],
+      "functionality": "The HintInstructionHandler interprets HINT instructions, which are encoded as integer computational instructions with rd set to x0. It processes these instructions to potentially optimize performance by influencing instruction fetching and execution behavior without altering the architectural state. The handler may also update performance counters based on the execution of HINT instructions.",
+      "steps": [
+        "1. Decode the instruction to determine if it is a HINT instruction by checking if the destination register (rd) is x0.",
+        "2. If the instruction is a HINT, increment the performance_counter to reflect the execution of a hint operation.",
+        "3. Check the specific HINT instruction type (e.g., ADD, NOP) to determine if any specific optimizations or behaviors should be triggered.",
+        "4. If the instruction is a Zifencei (instruction-fetch fence), ensure that all previous instruction fetches are completed before proceeding, which may involve flushing the instruction pipeline.",
+        "5. Set the next_pc to current_pc + 4 to proceed to the next instruction, as HINT instructions do not alter the architectural state.",
+        "6. Output the next_pc and the updated performance_counter_out."
+      ],
+      "references": [
+        "Section 2.9",
+        "Table 2.3"
+      ],
+      "implementation_notes": "Ensure that the HintInstructionHandler can recognize and process various HINT instructions correctly. The handler should be designed to ignore HINT instructions in simple implementations, treating them as no-operations if necessary. The performance counter should be updated accurately to reflect the execution of HINT instructions, and care should be taken to manage instruction-fetch fences appropriately to maintain coherence.",
+      "order": 7,
+      "dependencies": [
+        "ControlUnit"
+      ]
+    },
+    {
+      "name": "VLIWSupport",
+      "description": "Integrates support for Very Long Instruction Word (VLIW) encodings to enhance parallel execution.",
+      "inputs": [
+        "vliw_instruction (128-bit)",
+        "instruction_count (4-bit)"
+      ],
+      "outputs": [
+        "execution_results (128-bit)",
+        "status_flags (8-bit)"
+      ],
+      "functionality": "The VLIWSupport module decodes and executes VLIW instructions that contain multiple operations encoded in a single instruction word. It enables the processor to execute these operations in parallel, optimizing performance for applications that can leverage instruction-level parallelism. The module manages the decoding of the VLIW instruction, dispatches the operations to the appropriate execution units, and collects the results.",
+      "steps": [
+        "1. Receive the vliw_instruction input, which contains multiple operations encoded within a 128-bit instruction word.",
+        "2. Decode the vliw_instruction to extract individual operations and their corresponding operands based on the specified VLIW encoding format.",
+        "3. For each operation extracted from the vliw_instruction, determine the type of operation (e.g., arithmetic, logical, memory access) and the required execution unit.",
+        "4. Dispatch each operation to the appropriate execution unit (ALU, memory interface, etc.) for parallel execution, ensuring that dependencies between operations are managed correctly.",
+        "5. Collect the results from each execution unit once the operations are completed, ensuring that the results are stored in the correct order corresponding to the original instruction.",
+        "6. Update the status_flags output to reflect the execution status of the operations (e.g., overflow, zero result, etc.).",
+        "7. Output the execution_results, which contains the results of all operations executed in parallel."
+      ],
+      "references": [
+        "Section 26.5"
+      ],
+      "implementation_notes": "Ensure that the VLIWSupport module can handle various VLIW instruction formats and manage dependencies between operations effectively. The execution units must be capable of processing multiple instructions simultaneously, and care should be taken to handle edge cases such as data hazards and resource conflicts. The module should also be designed to accommodate future extensions of the VLIW instruction set.",
+      "order": 8,
+      "dependencies": [
+        "InstructionDecoder"
+      ]
+    },
+    {
+      "name": "ExtensionManager",
+      "description": "Handles machine-level instruction-set extensions, ensuring compatibility with the base instruction set.",
+      "inputs": [
+        "instruction (32-bit)",
+        "extension_enable (1-bit)",
+        "current_pc (32-bit)"
+      ],
+      "outputs": [
+        "next_pc (32-bit)",
+        "extension_status (8-bit)"
+      ],
+      "functionality": "The ExtensionManager processes machine-level instruction-set extensions by decoding incoming instructions, determining if they belong to the base instruction set or an extension, and managing the execution flow accordingly. It ensures that extensions are compatible with existing instructions and maintains the correct program counter for sequential execution.",
+      "steps": [
+        "1. Receive the instruction input and check the extension_enable signal to determine if instruction set extensions are active.",
+        "2. Decode the instruction to identify if it belongs to the base instruction set or a defined extension by examining the opcode and funct fields.",
+        "3. If the instruction is part of an extension, validate that the extension is enabled and compatible with the current architecture configuration.",
+        "4. Execute the instruction based on its type, whether it is a standard instruction or an extension, ensuring that the correct execution units are utilized.",
+        "5. Update the next_pc based on the execution result, ensuring that control flow is maintained correctly.",
+        "6. Set the extension_status output to indicate the success or failure of the extension execution, including any relevant flags (e.g., overflow, illegal instruction).",
+        "7. Output the next_pc and extension_status for further processing in the pipeline."
+      ],
+      "references": [
+        "Section 27.9"
+      ],
+      "implementation_notes": "Ensure that the ExtensionManager can handle various instruction formats and manage compatibility between the base instruction set and extensions effectively. The module should be designed to accommodate future extensions and ensure that existing software can run without modification. Handle edge cases such as unsupported extensions or illegal instructions gracefully, providing appropriate status feedback.",
+      "order": 9,
+      "dependencies": [
+        "InstructionDecoder"
+      ]
+    }
+  ]
+}

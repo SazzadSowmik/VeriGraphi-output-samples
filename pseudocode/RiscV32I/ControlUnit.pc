@@ -1,0 +1,48 @@
+MODULE ControlUnit (
+  INPUT: instruction [31:0], current_pc [31:0], branch_taken [0:0], jump_target [31:0],
+  OUTPUT: next_pc [31:0], write_enable [0:0], return_address [31:0]
+)
+
+  REGISTERS:
+    reg [31:0] next_pc          // Next program counter value
+    reg [31:0] return_address    // Return address for jumps
+    reg [0:0] write_enable       // Write enable signal
+
+  INITIALIZE:
+    next_pc = 32'b0             // Initialize next_pc to zero
+    return_address = 32'b0       // Initialize return_address to zero
+    write_enable = 1'b0          // Initialize write_enable to false
+
+ALWAYS @(instruction, current_pc, branch_taken, jump_target):
+  // Step 1: Decode the instruction to determine control flow
+  CASE (instruction[6:0]):  // Check opcode for jump or branch
+    7'b1101111:  // JAL instruction
+      next_pc = current_pc + sign_extend(jump_target);  // Calculate next_pc
+      IF (instruction[11:7] == 5'b00001 || instruction[11:7] == 5'b00101) THEN  // Check if rd is x1 or x5
+        return_address = current_pc + 32'b100;  // Store return address
+        write_enable = 1'b1;  // Enable writing the return address
+      END IF
+
+    7'b1100111:  // JALR instruction
+      next_pc = (sign_extend(instruction[31:20]) + registers[instruction[19:15]]) & 32'b11111111111111111111111111111110;  // Calculate next_pc and clear LSB
+      IF (instruction[11:7] == 5'b00001 || instruction[11:7] == 5'b00101) THEN  // Check if rd is x1 or x5
+        return_address = current_pc + 32'b100;  // Store return address
+        write_enable = 1'b1;  // Enable writing the return address
+      END IF
+
+    7'b1100011:  // Branch instruction
+      IF (branch_taken == 1'b1) THEN
+        next_pc = current_pc + sign_extend(jump_target);  // Calculate next_pc using B-immediate
+      ELSE
+        next_pc = current_pc + 32'b100;  // Continue sequential execution
+      END IF
+
+    DEFAULT:
+      next_pc = current_pc + 32'b100;  // Default to sequential execution
+
+  // Step 6: Ensure next_pc is aligned to a four-byte boundary
+  IF (next_pc[1:0] != 2'b00) THEN
+    // Raise instruction-address-misaligned exception (not implemented in pseudocode)
+  END IF
+
+END MODULE

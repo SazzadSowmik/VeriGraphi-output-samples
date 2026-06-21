@@ -1,0 +1,64 @@
+MODULE MemoryInterface (
+  INPUT: address [31:0], data_in [31:0], rs1 [4:0], rs2 [4:0], opcode [6:0], load_store [0:0], width [1:0], exception [0:0],
+  OUTPUT: data_out [31:0], exception_out [0:0]
+)
+
+  REGISTERS:
+    reg [31:0] effective_address  // Calculated effective address
+    reg [31:0] memory_data        // Data read from memory
+    reg [0:0] exception_out       // Exception output signal
+
+  INITIALIZE:
+    exception_out = 1'b0          // Initialize exception output to no exception
+
+ALWAYS @(posedge clk):
+  // Calculate effective address
+  effective_address = registers[rs1] + sign_extend(offset)  // Assuming offset is derived from opcode
+
+  // Check alignment based on width
+  IF (load_store == 1'b1) THEN  // Load operation
+    IF (width == 2'b00) THEN  // 32-bit access
+      IF (effective_address[1:0] != 2'b00) THEN  // Check for misalignment
+        IF (exception == 1'b1) THEN
+          exception_out = 1'b1  // Set exception if handling is enabled
+        END IF
+      ELSE
+        memory_data = memory[effective_address];  // Read from memory
+        data_out = memory_data;  // Output data directly for 32-bit load
+      END IF
+    ELSE IF (width == 2'b01) THEN  // 16-bit access
+      IF (effective_address[1] != 1'b0) THEN  // Check for misalignment
+        IF (exception == 1'b1) THEN
+          exception_out = 1'b1  // Set exception if handling is enabled
+        END IF
+      ELSE
+        memory_data = memory[effective_address];  // Read from memory
+        data_out = sign_extend(memory_data[15:0]);  // Sign-extend for 16-bit load
+      END IF
+    ELSE IF (width == 2'b10) THEN  // 8-bit access
+      memory_data = memory[effective_address];  // Read from memory
+      data_out = memory_data[7:0];  // Output lower byte for 8-bit load
+    END IF
+
+  ELSE IF (load_store == 1'b0) THEN  // Store operation
+    IF (width == 2'b00) THEN  // 32-bit access
+      IF (effective_address[1:0] != 2'b00) THEN  // Check for misalignment
+        IF (exception == 1'b1) THEN
+          exception_out = 1'b1  // Set exception if handling is enabled
+        END IF
+      ELSE
+        memory[effective_address] = data_in;  // Write data to memory
+      END IF
+    ELSE IF (width == 2'b01) THEN  // 16-bit access
+      IF (effective_address[1] != 1'b0) THEN  // Check for misalignment
+        IF (exception == 1'b1) THEN
+          exception_out = 1'b1  // Set exception if handling is enabled
+        END IF
+      ELSE
+        memory[effective_address] = data_in[15:0];  // Write lower half for 16-bit store
+      END IF
+    ELSE IF (width == 2'b10) THEN  // 8-bit access
+      memory[effective_address] = data_in[7:0];  // Write lower byte for 8-bit store
+    END IF
+
+END MODULE
