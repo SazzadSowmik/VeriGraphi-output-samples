@@ -1,0 +1,12 @@
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/RiscV32I/ALU.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/RiscV32I/ControlUnit.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/RiscV32I/ExtensionManager.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/RiscV32I/HintInstructionHandler.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/RiscV32I/ImmediateGenerator.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/RiscV32I/InstructionDecoder.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/RiscV32I/MemoryInterface.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/RiscV32I/RegisterFile.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/RiscV32I/RiscV32I.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/RiscV32I/VLIWSupport.v
+hierarchy -top RiscV32I
+synth -top RiscV32I

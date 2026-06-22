@@ -1,0 +1,12 @@
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/DSS/AssuranceEvaluation.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/DSS/CompareEdDSAHashEdDSA.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/DSS/DefineMathematicalSymbols.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/DSS/Dss.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/DSS/ECDSASignatureVerification.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/DSS/GenerateKeyPair.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/DSS/GenerateSignature.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/DSS/HashMessage.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/DSS/MaskGenerationFunction_not_verified.v
+read_verilog /Users/tasnimradita/Downloads/correct_codes_ppa/DSS/VerifySignature.v
+hierarchy -top Dss
+synth -top Dss
